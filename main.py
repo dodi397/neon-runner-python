@@ -8,6 +8,7 @@ GROUND_Y = 390
 SKY = (17, 24, 48)
 NEON = (75, 235, 190)
 WHITE = (240, 247, 255)
+MUTED = (136, 158, 190)
 
 
 class Runner:
@@ -63,6 +64,9 @@ def main():
     spawn_event = pygame.USEREVENT + 1
     pygame.time.set_timer(spawn_event, 1450)
     game_over = False
+    elapsed = 0.0
+    title_font = pygame.font.Font(None, 54)
+    ui_font = pygame.font.Font(None, 30)
     running = True
 
     while running:
@@ -75,29 +79,50 @@ def main():
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
                 if not game_over:
                     player.jump()
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over:
+                player = Runner()
+                obstacles.clear()
+                elapsed = 0.0
+                game_over = False
+                pygame.time.set_timer(spawn_event, 1450)
             elif event.type == pygame.MOUSEBUTTONDOWN and not game_over:
                 player.jump()
             elif event.type == spawn_event and not game_over:
                 obstacles.append(Obstacle())
 
         if not game_over:
+            elapsed += dt
             player.update(dt)
             for obstacle in obstacles:
-                obstacle.update(330, dt)
+                obstacle.update(330 + min(elapsed * 3, 150), dt)
                 if player.rect.colliderect(obstacle.rect):
                     game_over = True
             obstacles = [obstacle for obstacle in obstacles if obstacle.rect.right > 0]
         screen.fill(SKY)
         pygame.draw.circle(screen, (255, 211, 112), (740, 100), 36)
+        for x, y, width in ((65, 260, 90), (205, 225, 125), (390, 270, 105), (560, 235, 145), (770, 255, 110)):
+            pygame.draw.rect(screen, (27, 39, 66), (x, y, width, GROUND_Y - y))
+            for wx in range(x + 13, x + width - 6, 22):
+                pygame.draw.rect(screen, (50, 72, 105), (wx, y + 15, 7, 11), border_radius=2)
         pygame.draw.rect(screen, (34, 48, 77), (0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y))
         pygame.draw.line(screen, NEON, (0, GROUND_Y), (WIDTH, GROUND_Y), 3)
         for obstacle in obstacles:
             obstacle.draw(screen)
         player.draw(screen)
+        title = title_font.render("NEON RUNNER", True, WHITE)
+        screen.blit(title, (34, 28))
+        score_text = ui_font.render(f"SKOR  {int(elapsed * 10):04d}", True, NEON)
+        screen.blit(score_text, (WIDTH - score_text.get_width() - 34, 35))
+        hint = ui_font.render("SPACE / KLIK UNTUK LOMPAT", True, MUTED)
+        screen.blit(hint, (34, 91))
         if game_over:
-            font = pygame.font.Font(None, 64)
-            label = font.render("GAME OVER", True, WHITE)
-            screen.blit(label, label.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+            veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            veil.fill((5, 9, 20, 175))
+            screen.blit(veil, (0, 0))
+            label = title_font.render("GAME OVER", True, WHITE)
+            screen.blit(label, label.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 15)))
+            restart = ui_font.render("TEKAN R UNTUK MAIN LAGI", True, NEON)
+            screen.blit(restart, restart.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 32)))
         pygame.display.flip()
 
     pygame.quit()
